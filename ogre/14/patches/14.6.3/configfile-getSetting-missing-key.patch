@@ -1,0 +1,13 @@
+diff --git a/OgreMain/src/OgreConfigFile.cpp b/OgreMain/src/OgreConfigFile.cpp
+index b418080..27fe86c 100644
+--- OgreMain/src/OgreConfigFile.cpp
++++ OgreMain/src/OgreConfigFile.cpp
+@@ -130,7 +130,7 @@ namespace Ogre {
+         else
+         {
+             SettingsMultiMap::const_iterator i = seci->second.lower_bound(key);
+-            if (i == seci->second.end())
++            if (i == seci->second.end() || i->first != key)
+             {
+                 return defaultValue;
+             }

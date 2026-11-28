@@ -47,6 +47,15 @@ patches:
   - patch_file: patches/14.6/FindPkgMacros.cmake.patch
   - patch_file: patches/14.6/use-external-imgui.patch
   - patch_file: patches/14.6/dl-remotery.patch
+  14.6.3:
+  - patch_file: patches/14.6/pugixml-fix.patch
+  - patch_file: patches/14.6/FindPkgMacros.cmake.patch
+  - patch_file: patches/14.6/use-external-imgui.patch
+  - patch_file: patches/14.6.3/dl-remotery.patch
+  - patch_file: patches/14.6.3/configfile-getSetting-missing-key.patch
+  - patch_file: patches/14.6.3/zip-allow-high-comp-ratio.patch
+  - patch_file: patches/14.6.3/gl3plus-comp-srgb-upload.patch
+  - patch_file: patches/14.6.3/scriptlexer-stray-brace.patch
 sources:
   14.0:
     sha256: 8aa99716252d6a161f280bf2c460a7aa290e7c138b80be51abb85132ef14f5eb
@@ -90,3 +99,6 @@ sources:
   14.6.1:
     sha256: ec95dfd25c01904baa254316d9416c5acc348f58fde7e16570f698b0fdb1c87e
     url: https://github.com/OGRECave/ogre/archive/refs/tags/v14.6.1.tar.gz
+  14.6.3:
+    sha256: fd1d285eeeea1af97ef1b131b840a6ab1957ff792332a6c1a1bfdb4ea50a1d7f
+    url: https://github.com/OGRECave/ogre/archive/refs/tags/v14.6.3.tar.gz

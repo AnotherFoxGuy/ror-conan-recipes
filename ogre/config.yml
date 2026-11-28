@@ -5,5 +5,7 @@ versions:
     folder: "1.11"
   "14.6.1":
     folder: "14"
+  "14.6.3":
+    folder: "14"
   "3.0.0":
     folder: "next"

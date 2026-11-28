@@ -88,7 +88,7 @@ class OGREConan(ConanFile):
         tc.variables["OGRE_BUILD_PLUGIN_EXRCODEC"] = "OFF"
         tc.variables["OGRE_BUILD_RENDERSYSTEM_D3D11"] = "ON"
         tc.variables["OGRE_BUILD_RENDERSYSTEM_D3D9"] = "ON"
-        tc.variables["OGRE_BUILD_RENDERSYSTEM_GL3PLUS"] = "OFF"
+        tc.variables["OGRE_BUILD_RENDERSYSTEM_GL3PLUS"] = "ON"
         tc.variables["OGRE_BUILD_SAMPLES"] = "OFF"
         tc.variables["OGRE_COPY_DEPENDENCIES"] = "OFF"
         tc.variables["OGRE_INSTALL_DEPENDENCIES"] = "OFF"
