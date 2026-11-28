@@ -1,0 +1,14 @@
+diff --git a/RenderSystems/GL3Plus/src/OgreGL3PlusTextureBuffer.cpp b/RenderSystems/GL3Plus/src/OgreGL3PlusTextureBuffer.cpp
+index 318aad7..d7e9977 100644
+--- RenderSystems/GL3Plus/src/OgreGL3PlusTextureBuffer.cpp
++++ RenderSystems/GL3Plus/src/OgreGL3PlusTextureBuffer.cpp
+@@ -150,7 +150,8 @@ namespace Ogre {
+                             "Compressed images must be consecutive and in the designated source format",
+                             "GL3PlusTextureBuffer::upload");
+ 
+-            GLenum format = GL3PlusPixelUtil::getGLInternalFormat(mFormat);
++            // Must match the texture's sRGB format, else the upload fails and the texture stays black
++            GLenum format = mGLInternalFormat;
+             // Data must be consecutive and at beginning of buffer as
+             // PixelStorei not allowed for compressed formats.
+             switch(mTarget)
