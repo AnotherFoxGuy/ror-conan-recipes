@@ -1,0 +1,126 @@
+diff --git a/RenderSystems/Direct3D11/src/OgreD3D11VertexDeclaration.cpp b/RenderSystems/Direct3D11/src/OgreD3D11VertexDeclaration.cpp
+--- RenderSystems/Direct3D11/src/OgreD3D11VertexDeclaration.cpp
++++ RenderSystems/Direct3D11/src/OgreD3D11VertexDeclaration.cpp
+@@ -29,18 +29,36 @@
+ #include "OgreD3D11Mappings.h"
+ #include "OgreD3D11HLSLProgram.h"
+ #include "OgreD3D11Device.h"
++#include "OgreLogManager.h"
++#include "OgreStringConverter.h"
++#include <set>
+ 
+ 
+ namespace Ogre {
+ 
++    namespace {
++        // Shader inputs the mesh doesn't have read a constant from this slot instead of failing the draw, like GL and
++        // D3D9 do. Old mods hit this a lot (missing UV sets, no normals). Stride 0 so one small buffer works for every
++        // vertex. Floats get (0,0,0,1) like GL, integers get (0,0,0,0).
++        const UINT MISSING_INPUT_SLOT = D3D11_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT - 1;
++        const UINT MISSING_INPUT_FLOAT_OFFSET = 0;
++        const UINT MISSING_INPUT_INT_OFFSET = 16;
++        ComPtr<ID3D11Buffer> sMissingInputBuffer; // Shared, created on first use
++        size_t sNumDeclarations = 0;
++        std::set<String> sLoggedMissingInputs; // Log each shader and input once, grass has one declaration per page
++    }
++
+     //-----------------------------------------------------------------------
+     D3D11VertexDeclaration::D3D11VertexDeclaration(D3D11Device &  device) 
+         : mlpD3DDevice(device)
+     {
++        ++sNumDeclarations;
+     }
+     //-----------------------------------------------------------------------
+     D3D11VertexDeclaration::~D3D11VertexDeclaration()
+     {
++        if (--sNumDeclarations == 0)
++            sMissingInputBuffer.Reset();
+     }
+     //-----------------------------------------------------------------------
+     void D3D11VertexDeclaration::notifyChanged()
+@@ -51,6 +69,7 @@
+     void D3D11VertexDeclaration::notifyDeviceLost(D3D11Device* device)
+     {
+         clearCache();
++        sMissingInputBuffer.Reset(); // It belonged to the lost device
+     }
+     //-----------------------------------------------------------------------
+     void D3D11VertexDeclaration::notifyDeviceRestored(D3D11Device* device)
+@@ -87,11 +106,20 @@
+ 
+                 if (elem.Format == DXGI_FORMAT_UNKNOWN)
+                 {
+-                    OGRE_EXCEPT(
+-                        Exception::ERR_RENDERINGAPI_ERROR,
+-                        StringUtil::format("Vertex Shader %s consumes semantic %s%d but no such VertexElement provided",
+-                                           boundVertexProgram->getName().c_str(), inputDesc.SemanticName,
+-                                           inputDesc.SemanticIndex));
++                    // Read a constant instead (MISSING_INPUT_SLOT)
++                    const bool isUint = inputDesc.ComponentType == D3D_REGISTER_COMPONENT_UINT32;
++                    const bool isSint = inputDesc.ComponentType == D3D_REGISTER_COMPONENT_SINT32;
++                    elem.Format            = isUint ? DXGI_FORMAT_R32G32B32A32_UINT
++                                           : isSint ? DXGI_FORMAT_R32G32B32A32_SINT : DXGI_FORMAT_R32G32B32A32_FLOAT;
++                    elem.InputSlot         = MISSING_INPUT_SLOT;
++                    elem.AlignedByteOffset = (isUint || isSint) ? MISSING_INPUT_INT_OFFSET : MISSING_INPUT_FLOAT_OFFSET;
++                    if (sLoggedMissingInputs.insert(boundVertexProgram->getName() + "/" + inputDesc.SemanticName
++                                                    + StringConverter::toString(inputDesc.SemanticIndex)).second)
++                    LogManager::getSingleton().logWarning(StringUtil::format(
++                        "D3D11: Vertex Shader %s consumes semantic %s%d but no such VertexElement provided"
++                        ", using a constant %s instead",
++                        boundVertexProgram->getName().c_str(), inputDesc.SemanticName, inputDesc.SemanticIndex,
++                        (isUint || isSint) ? "(0,0,0,0)" : "(0,0,0,1)"));
+                 }
+ 
+                 elem.SemanticName          = inputDesc.SemanticName;
+@@ -100,7 +128,11 @@
+                 elem.InstanceDataStepRate  = 0;
+ 
+                 auto foundIter = binding->getBindings().find(elem.InputSlot);
+-                if ( foundIter != binding->getBindings().end() )
++                if (elem.InputSlot == MISSING_INPUT_SLOT)
++                {
++                    // Bound in bindToShader()
++                }
++                else if ( foundIter != binding->getBindings().end() )
+                 {
+                     HardwareVertexBufferSharedPtr bufAtSlot = foundIter->second;
+                     if ( bufAtSlot->isInstanceData() )
+@@ -177,6 +209,38 @@
+         // Set the input layout
+         ID3D11InputLayout*  pVertexLayout = getILayoutByShader(boundVertexProgram, binding);
+         mlpD3DDevice.GetImmediateContext()->IASetInputLayout( pVertexLayout);
++
++        // Bind the constant buffer if this layout uses it (MISSING_INPUT_SLOT)
++        const std::vector<D3D11_INPUT_ELEMENT_DESC>& elems = mD3delems[boundVertexProgram];
++        for (const D3D11_INPUT_ELEMENT_DESC& elem : elems)
++        {
++            if (elem.InputSlot != MISSING_INPUT_SLOT)
++                continue;
++
++            if (!sMissingInputBuffer)
++            {
++                float data[8] = { 0.f, 0.f, 0.f, 1.f }; // floats at 0, integers (all 0) at 16
++                D3D11_BUFFER_DESC desc = {};
++                desc.ByteWidth = sizeof(data);
++                desc.Usage     = D3D11_USAGE_IMMUTABLE;
++                desc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
++                D3D11_SUBRESOURCE_DATA init = {};
++                init.pSysMem = data;
++                HRESULT hr = mlpD3DDevice->CreateBuffer(&desc, &init, sMissingInputBuffer.ReleaseAndGetAddressOf());
++                if (FAILED(hr) || mlpD3DDevice.isError())
++                {
++                    OGRE_EXCEPT_EX(Exception::ERR_RENDERINGAPI_ERROR, hr,
++                        "Unable to create the constant vertex buffer for missing vertex shader inputs"
++                        + mlpD3DDevice.getErrorDescription(hr), "D3D11VertexDeclaration::bindToShader");
++                }
++            }
++
++            ID3D11Buffer* buffer = sMissingInputBuffer.Get();
++            UINT stride = 0; // every vertex reads the same value
++            UINT offset = 0;
++            mlpD3DDevice.GetImmediateContext()->IASetVertexBuffers(MISSING_INPUT_SLOT, 1, &buffer, &stride, &offset);
++            break;
++        }
+     }   
+ }
+ 
