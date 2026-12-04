@@ -26,6 +26,7 @@ class OGREConan(ConanFile):
         "with_vulkan": [True, False],
         "profiling": [True, False],
         "profiling_remotery": [True, False],
+        "double_precision": [True, False],
     }
 
     default_options = {
@@ -35,6 +36,7 @@ class OGREConan(ConanFile):
         "with_vulkan": False,
         "profiling": False,
         "profiling_remotery": False,
+        "double_precision": False,
         "sdl*:pulse": False
     }
 
@@ -48,7 +50,6 @@ class OGREConan(ConanFile):
         self.requires("zlib/[~1]")
         self.requires("freetype/[~2]")
         self.requires("freeimage/[~3]")
-        self.requires("cg-toolkit/3.1@anotherfoxguy/stable")
         self.requires("pugixml/[~1]")
         self.requires("sdl/[~2]")
         self.requires("imgui/[~1]@anotherfoxguy/stable")
@@ -86,6 +87,7 @@ class OGREConan(ConanFile):
         tc.variables["OGRE_BUILD_PLUGIN_DOT_SCENE"] = "OFF"
         tc.variables["OGRE_BUILD_PLUGIN_STBI"] = "ON"
         tc.variables["OGRE_BUILD_PLUGIN_EXRCODEC"] = "OFF"
+        tc.variables["OGRE_BUILD_PLUGIN_CG"] = "OFF"
         tc.variables["OGRE_BUILD_RENDERSYSTEM_D3D11"] = "ON"
         tc.variables["OGRE_BUILD_RENDERSYSTEM_D3D9"] = "ON"
         tc.variables["OGRE_BUILD_RENDERSYSTEM_GL3PLUS"] = "ON"
@@ -98,6 +100,7 @@ class OGREConan(ConanFile):
         tc.variables["OGRE_BUILD_RENDERSYSTEM_VULKAN"] = self.options.with_vulkan
         tc.variables["OGRE_PROFILING"] = self.options.profiling
         tc.variables["OGRE_PROFILING_REMOTERY"] = self.options.profiling_remotery
+        tc.variables["OGRE_CONFIG_DOUBLE"] = self.options.double_precision
 
         if self.options.resourcemanager_strict == "off":
             tc.variables["OGRE_RESOURCEMANAGER_STRICT"] = 0
