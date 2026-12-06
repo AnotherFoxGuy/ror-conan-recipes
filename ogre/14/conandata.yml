@@ -57,6 +57,7 @@ patches:
   - patch_file: patches/14.6.3/gl3plus-comp-srgb-upload.patch
   - patch_file: patches/14.6.3/scriptlexer-stray-brace.patch
   - patch_file: patches/14.6.3/d3d11-missing-vertex-inputs.patch
+  - patch_file: patches/14.6.3/mesh-legacy-lod-count.patch
 sources:
   14.0:
     sha256: 8aa99716252d6a161f280bf2c460a7aa290e7c138b80be51abb85132ef14f5eb

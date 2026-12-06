@@ -1,0 +1,21 @@
+diff --git a/OgreMain/src/OgreMeshSerializerImpl.cpp b/OgreMain/src/OgreMeshSerializerImpl.cpp
+--- OgreMain/src/OgreMeshSerializerImpl.cpp
++++ OgreMain/src/OgreMeshSerializerImpl.cpp
+@@ -3391,7 +3391,7 @@ namespace Ogre {
+         // String strategyName = readString(stream); // missing in v1_4
+         uint16 numLods;
+         readShorts(stream, &numLods, 1);
+-        if (!checkChunkRemainingSize(mCurrentstreamLen, numLods > 0 ? numLods - 1 : 0, MSTREAM_OVERHEAD_SIZE + sizeof(float)))
++        if (!checkLegacyLodCount(stream, numLods))
+             OGRE_EXCEPT(Exception::ERR_INTERNAL_ERROR, "LOD level count exceeds chunk size");
+         bool manual;
+         readBools(stream, &manual, 1); // missing in v1_9
+@@ -3459,7 +3459,7 @@ namespace Ogre {
+         readShorts(stream, &numLods, 1);
+         numLods = std::max<ushort>(numLods, 1);
+ 
+-        if (!checkChunkRemainingSize(mCurrentstreamLen, numLods - 1, MSTREAM_OVERHEAD_SIZE + sizeof(float)))
++        if (!checkLegacyLodCount(stream, numLods))
+             OGRE_EXCEPT(Exception::ERR_INTERNAL_ERROR, "LOD level count exceeds chunk size");
+ 
+         pMesh->mMeshLodUsageList.resize(numLods);
